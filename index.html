@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mini-CRM – Déclic Conscient (V2)</title>
+  <style>
+    :root{
+      --vert:#A8C1A1; --bleu-clair:#B8CBD0; --bleu-nuit:#344D59;
+      --beige:#FFFAF3; --azur-gris:#9BB0B8; --terracotta:#D49A89; --marron:#815133;
+
+      --bg: var(--beige); --card:#fff; --text:var(--bleu-nuit);
+      --muted:#5c6b74; --border: rgba(52,77,89,.18);
+      --shadow: 0 10px 30px rgba(52,77,89,.10);
+      --r: 18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      color:var(--text);
+      background: radial-gradient(1200px 600px at 20% -10%, rgba(168,193,161,.45), transparent 55%),
+                  radial-gradient(900px 500px at 90% 10%, rgba(184,203,208,.55), transparent 55%),
+                  var(--bg);
+      min-height:100vh;
+    }
+    header{max-width:1150px;margin:0 auto;padding:26px 18px 10px}
+    h1{margin:0;font-size:clamp(20px,2.2vw,28px)}
+    .sub{margin:6px 0 0;color:var(--muted);font-size:14px;line-height:1.45}
+    main{max-width:1150px;margin:0 auto;padding:10px 18px 40px}
+    .grid{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
+    @media (max-width:980px){.grid{grid-template-columns:1fr}}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+    .hd{
+      padding:14px 14px 10px;border-bottom:1px solid var(--border);
+      display:flex;align-items:center;justify-content:space-between;gap:10px;
+      background: linear-gradient(90deg, rgba(184,203,208,.35), rgba(168,193,161,.22));
+    }
+    .hd strong{font-size:14px;letter-spacing:.2px}
+    .bd{padding:14px}
+    .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .pill{display:inline-flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);
+      border-radius:999px;background:rgba(255,250,243,.7)}
+    .pill label{font-size:12px;color:var(--muted)}
+    input, select, textarea{
+      width:100%; padding:10px 12px; border-radius:12px; border:1px solid var(--border);
+      background: rgba(255,255,255,.92); color:var(--text); outline:none; font-size:14px;
+    }
+    textarea{min-height:130px;resize:vertical}
+    button{
+      border:0;cursor:pointer;border-radius:12px;padding:10px 12px;font-weight:800;font-size:13px;
+      color:var(--bleu-nuit); background: rgba(184,203,208,.55);
+    }
+    button:hover{filter:brightness(.98)}
+    .primary{background: linear-gradient(135deg, rgba(168,193,161,.95), rgba(184,203,208,.75))}
+    .danger{background: rgba(212,154,137,.55)}
+    .ghost{background: rgba(155,176,184,.20); border: 1px dashed rgba(52,77,89,.22)}
+    .btnrow{display:flex;gap:10px;flex-wrap:wrap}
+
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{padding:10px 8px;border-bottom:1px solid rgba(52,77,89,.10);vertical-align:top}
+    th{text-align:left;font-size:12px;color:var(--muted);letter-spacing:.3px;text-transform:uppercase}
+    tr:hover td{background: rgba(184,203,208,.12)}
+    .muted{color:var(--muted);font-size:12px}
+    .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    @media (max-width:520px){.two{grid-template-columns:1fr}}
+
+    .tag{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:999px;
+      font-weight:900;font-size:12px;border:1px solid rgba(52,77,89,.18);white-space:nowrap}
+    .s-prospect{background: rgba(155,176,184,.18);}
+    .s-contacte{background: rgba(184,203,208,.28);}
+    .s-rdv{background: rgba(168,193,161,.25);}
+    .s-proposition{background: rgba(212,154,137,.22);}
+    .s-client{background: rgba(168,193,161,.40);}
+    .s-suivi{background: rgba(129,81,51,.10);}
+
+    .due{color: var(--marron); font-weight:900}
+    .history{
+      margin-top:12px; border-top:1px solid rgba(52,77,89,.12); padding-top:12px;
+      display:flex; flex-direction:column; gap:10px;
+    }
+    .entry{
+      border:1px solid rgba(52,77,89,.12); border-radius:14px; padding:10px 10px;
+      background: rgba(255,250,243,.7);
+    }
+    .entry .meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .entry .meta span{font-size:12px;color:var(--muted)}
+    .entry p{margin:8px 0 0; white-space:pre-wrap; font-size:13px}
+    .tiny{font-size:11px;color:var(--muted)}
+  </style>
+</head>
+<body>
+<header>
+  <h1>Mini-CRM – Déclic Conscient (V2)</h1>
+  <p class="sub">Données privées dans ton navigateur (IndexedDB). Notes longues + historique de suivi + export/import.</p>
+</header>
+
+<main>
+  <div class="grid">
+
+    <!-- LISTE -->
+    <section class="card">
+      <div class="hd">
+        <strong>Contacts</strong>
+        <div class="controls">
+          <div class="pill" style="gap:10px;">
+            <label for="q">Recherche</label>
+            <input id="q" type="search" placeholder="nom, offre, source, note…" style="width:260px; max-width:55vw;" />
+          </div>
+          <div class="pill">
+            <label for="statusFilter">Statut</label>
+            <select id="statusFilter">
+              <option value="">Tous</option>
+              <option value="prospect">Prospect</option>
+              <option value="contacte">Contacté</option>
+              <option value="rdv">RDV</option>
+              <option value="proposition">Proposition</option>
+              <option value="client">Client</option>
+              <option value="suivi">Suivi</option>
+            </select>
+          </div>
+          <div class="pill">
+            <label for="offerFilter">Offre</label>
+            <select id="offerFilter">
+              <option value="">Toutes</option>
+              <option value="Séance Déclic Conscient">Séance Déclic Conscient</option>
+              <option value="Espace Déclic Conscient">Espace Déclic Conscient</option>
+              <option value="Espace guidé">Espace guidé</option>
+              <option value="Cap Clair">Cap Clair</option>
+              <option value="La Traversée">La Traversée</option>
+              <option value="Autre">Autre</option>
+            </select>
+          </div>
+          <button class="ghost" id="newBtn">+ Nouveau</button>
+        </div>
+      </div>
+
+      <div class="bd" style="padding-top:10px;">
+        <div class="btnrow" style="margin-bottom:10px;">
+          <button id="exportBtn">Exporter</button>
+          <button id="importBtn">Importer</button>
+          <button class="danger" id="wipeBtn">Tout effacer</button>
+        </div>
+        <div class="muted" id="stats"></div>
+
+        <div style="overflow:auto; margin-top:10px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Nom</th>
+                <th>Statut</th>
+                <th>Offre</th>
+                <th>Relance</th>
+                <th>Action</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- FORM -->
+    <aside class="card">
+      <div class="hd">
+        <strong id="formTitle">Nouvelle fiche</strong>
+        <button class="ghost" id="clearBtn">Réinitialiser</button>
+      </div>
+
+      <div class="bd">
+        <form id="form">
+          <input type="hidden" id="id" />
+
+          <div class="two">
+            <div>
+              <label class="muted" for="name">Nom</label>
+              <input id="name" type="text" required placeholder="Ex : Sophie D." />
+            </div>
+            <div>
+              <label class="muted" for="status">Statut</label>
+              <select id="status" required>
+                <option value="prospect">Prospect</option>
+                <option value="contacte">Contacté</option>
+                <option value="rdv">RDV</option>
+                <option value="proposition">Proposition</option>
+                <option value="client">Client</option>
+                <option value="suivi">Suivi</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="two" style="margin-top:10px;">
+            <div>
+              <label class="muted" for="offer">Offre</label>
+              <select id="offer">
+                <option value="Séance Déclic Conscient">Séance Déclic Conscient</option>
+                <option value="Espace Déclic Conscient">Espace Déclic Conscient</option>
+                <option value="Espace guidé">Espace guidé</option>
+                <option value="Cap Clair">Cap Clair</option>
+                <option value="La Traversée">La Traversée</option>
+                <option value="Autre">Autre</option>
+              </select>
+            </div>
+            <div>
+              <label class="muted" for="nextDate">Date de relance</label>
+              <input id="nextDate" type="date" />
+            </div>
+          </div>
+
+          <div class="two" style="margin-top:10px;">
+            <div>
+              <label class="muted" for="email">Email</label>
+              <input id="email" type="email" placeholder="ex@mail.com" />
+            </div>
+            <div>
+              <label class="muted" for="phone">Téléphone</label>
+              <input id="phone" type="tel" placeholder="06…" />
+            </div>
+          </div>
+
+          <div style="margin-top:10px;">
+            <label class="muted" for="source">Source</label>
+            <input id="source" type="text" placeholder="YouTube / Insta / Payhip / Fil rouge…" />
+          </div>
+
+          <div style="margin-top:10px;">
+            <label class="muted" for="nextAction">Prochaine action</label>
+            <input id="nextAction" type="text" placeholder="Ex : envoyer lien / proposer séance / relancer…" />
+          </div>
+
+          <div style="margin-top:10px;">
+            <label class="muted" for="notes">Notes (longues)</label>
+            <textarea id="notes" placeholder="Tu peux écrire un gros commentaire ici (contexte, blocage, détails, verbatim…)."></textarea>
+            <div class="tiny">Astuce : tu peux coller des liens (Payhip, Tidycal, messages…) dans tes notes.</div>
+          </div>
+
+          <div class="btnrow" style="margin-top:12px;">
+            <button class="primary" type="submit">Enregistrer</button>
+            <button type="button" class="danger" id="deleteBtn" disabled>Supprimer</button>
+          </div>
+        </form>
+
+        <div class="history">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+            <strong style="font-size:13px;">Historique de suivi</strong>
+            <button class="ghost" id="addLogBtn" disabled>+ Ajouter une note de suivi</button>
+          </div>
+          <div id="historyList" class="muted">Ouvre une fiche pour voir l’historique.</div>
+        </div>
+
+      </div>
+    </aside>
+
+  </div>
+</main>
+
+<input type="file" id="fileInput" accept="application/json" style="display:none" />
+
+<script>
+/* ========= IndexedDB minimal wrapper ========= */
+const DB_NAME = "mhc_crm_db";
+const DB_VER  = 1;
+const STORE   = "contacts";
+
+function openDB(){
+  return new Promise((resolve, reject)=>{
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = (e)=>{
+      const db = req.result;
+      if(!db.objectStoreNames.contains(STORE)){
+        const st = db.createObjectStore(STORE, { keyPath:"id" });
+        st.createIndex("status", "status", { unique:false });
+        st.createIndex("offer", "offer", { unique:false });
+        st.createIndex("name", "name", { unique:false });
+        st.createIndex("nextDate", "nextDate", { unique:false });
+      }
+    };
+    req.onsuccess = ()=> resolve(req.result);
+    req.onerror = ()=> reject(req.error);
+  });
+}
+
+async function dbAll(){
+  const db = await openDB();
+  return new Promise((resolve, reject)=>{
+    const tx = db.transaction(STORE, "readonly");
+    const st = tx.objectStore(STORE);
+    const req = st.getAll();
+    req.onsuccess = ()=> resolve(req.result || []);
+    req.onerror = ()=> reject(req.error);
+  });
+}
+async function dbPut(item){
+  const db = await openDB();
+  return new Promise((resolve, reject)=>{
+    const tx = db.transaction(STORE, "readwrite");
+    tx.objectStore(STORE).put(item);
+    tx.oncomplete = ()=> resolve(true);
+    tx.onerror = ()=> reject(tx.error);
+  });
+}
+async function dbDelete(id){
+  const db = await openDB();
+  return new Promise((resolve, reject)=>{
+    const tx = db.transaction(STORE, "readwrite");
+    tx.objectStore(STORE).delete(id);
+    tx.oncomplete = ()=> resolve(true);
+    tx.onerror = ()=> reject(tx.error);
+  });
+}
+async function dbClear(){
+  const db = await openDB();
+  return new Promise((resolve, reject)=>{
+    const tx = db.transaction(STORE, "readwrite");
+    tx.objectStore(STORE).clear();
+    tx.oncomplete = ()=> resolve(true);
+    tx.onerror = ()=> reject(tx.error);
+  });
+}
+
+/* ========= UI ========= */
+const el = (id)=> document.getElementById(id);
+const state = { items:[], selectedId:null, q:"", statusFilter:"", offerFilter:"" };
+
+function uid(){ return "c_" + Math.random().toString(16).slice(2) + "_" + Date.now().toString(16); }
+function normalize(s){ return (s||"").toLowerCase().trim(); }
+
+function statusLabel(s){
+  return ({prospect:"Prospect", contacte:"Contacté", rdv:"RDV", proposition:"Proposition", client:"Client", suivi:"Suivi"})[s] || s;
+}
+function statusClass(s){
+  return ({prospect:"s-prospect", contacte:"s-contacte", rdv:"s-rdv", proposition:"s-proposition", client:"s-client", suivi:"s-suivi"})[s] || "s-prospect";
+}
+function escapeHtml(str){
+  return String(str||"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#039;");
+}
+function fmtDate(d){
+  if(!d) return "";
+  try{ return new Date(d+"T00:00:00").toLocaleDateString("fr-FR",{year:"numeric",month:"short",day:"2-digit"}); }
+  catch{ return d; }
+}
+function isDue(d){
+  if(!d) return false;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const dd = new Date(d+"T00:00:00"); dd.setHours(0,0,0,0);
+  return dd <= today;
+}
+
+function filtered(){
+  const q = normalize(state.q);
+  const sf = state.statusFilter;
+  const of = state.offerFilter;
+
+  return state.items
+    .filter(x => !sf || x.status === sf)
+    .filter(x => !of || x.offer === of)
+    .filter(x => {
+      if(!q) return true;
+      const blob = [
+        x.name,x.email,x.phone,x.offer,x.source,x.nextAction,x.notes,statusLabel(x.status),x.nextDate
+      ].map(normalize).join(" ");
+      return blob.includes(q);
+    })
+    .sort((a,b)=>{
+      const ad = a.nextDate ? new Date(a.nextDate+"T00:00:00").getTime() : Infinity;
+      const bd = b.nextDate ? new Date(b.nextDate+"T00:00:00").getTime() : Infinity;
+      if(ad !== bd) return ad - bd;
+      return (a.name||"").localeCompare(b.name||"", "fr", {sensitivity:"base"});
+    });
+}
+
+function renderStats(){
+  const total = state.items.length;
+  const due = state.items.filter(x => x.nextDate && isDue(x.nextDate)).length;
+  el("stats").textContent = `Total : ${total} · Relances dues : ${due}`;
+}
+
+function renderTable(){
+  const tbody = el("tbody");
+  tbody.innerHTML = "";
+  const items = filtered();
+
+  if(items.length === 0){
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 6;
+    td.className = "muted";
+    td.style.padding = "14px 8px";
+    td.textContent = "Aucun contact affiché. (Vérifie recherche/filtre, ou clique “+ Nouveau”.)";
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+    return;
+  }
+
+  items.forEach(x=>{
+    const tr = document.createElement("tr");
+
+    const tdName = document.createElement("td");
+    tdName.innerHTML = `<strong>${escapeHtml(x.name||"")}</strong>
+      <div class="muted">${escapeHtml(x.email||"")}${x.phone ? " · "+escapeHtml(x.phone) : ""}</div>`;
+    tr.appendChild(tdName);
+
+    const tdS = document.createElement("td");
+    tdS.innerHTML = `<span class="tag ${statusClass(x.status)}">${statusLabel(x.status)}</span>`;
+    tr.appendChild(tdS);
+
+    const tdO = document.createElement("td");
+    tdO.innerHTML = x.offer ? escapeHtml(x.offer) : `<span class="muted">—</span>`;
+    tr.appendChild(tdO);
+
+    const tdD = document.createElement("td");
+    tdD.innerHTML = x.nextDate
+      ? `<span class="${isDue(x.nextDate) ? "due" : ""}">${fmtDate(x.nextDate)}</span>`
+      : `<span class="muted">—</span>`;
+    tr.appendChild(tdD);
+
+    const tdA = document.createElement("td");
+    tdA.innerHTML = x.nextAction ? escapeHtml(x.nextAction) : `<span class="muted">—</span>`;
+    tr.appendChild(tdA);
+
+    const tdB = document.createElement("td");
+    const btn = document.createElement("button");
+    btn.className = "ghost";
+    btn.textContent = "Ouvrir";
+    btn.addEventListener("click", ()=> select(x.id));
+    tdB.appendChild(btn);
+    tr.appendChild(tdB);
+
+    tbody.appendChild(tr);
+  });
+}
+
+function setForm(item){
+  el("id").value = item?.id || "";
+  el("name").value = item?.name || "";
+  el("status").value = item?.status || "prospect";
+  el("offer").value = item?.offer || "Séance Déclic Conscient";
+  el("email").value = item?.email || "";
+  el("phone").value = item?.phone || "";
+  el("source").value = item?.source || "";
+  el("nextDate").value = item?.nextDate || "";
+  el("nextAction").value = item?.nextAction || "";
+  el("notes").value = item?.notes || "";
+
+  const isEdit = !!item?.id;
+  el("formTitle").textContent = isEdit ? "Modifier la fiche" : "Nouvelle fiche";
+  el("deleteBtn").disabled = !isEdit;
+  el("addLogBtn").disabled = !isEdit;
+}
+
+function clearForm(){
+  state.selectedId = null;
+  setForm(null);
+  el("historyList").className = "muted";
+  el("historyList").textContent = "Ouvre une fiche pour voir l’historique.";
+}
+
+function byId(id){ return state.items.find(x => x.id === id); }
+
+function renderHistory(item){
+  const wrap = el("historyList");
+  if(!item){
+    wrap.className = "muted";
+    wrap.textContent = "Ouvre une fiche pour voir l’historique.";
+    return;
+  }
+  const hist = Array.isArray(item.history) ? item.history : [];
+  if(hist.length === 0){
+    wrap.className = "muted";
+    wrap.textContent = "Aucune note de suivi pour l’instant.";
+    return;
+  }
+  wrap.className = "";
+  wrap.innerHTML = "";
+  hist.slice().reverse().forEach(h=>{
+    const div = document.createElement("div");
+    div.className = "entry";
+    div.innerHTML = `
+      <div class="meta">
+        <span>${escapeHtml(new Date(h.at).toLocaleString("fr-FR"))}</span>
+        <span>${escapeHtml(h.kind || "suivi")}</span>
+      </div>
+      <p>${escapeHtml(h.text || "")}</p>
+    `;
+    wrap.appendChild(div);
+  });
+}
+
+async function select(id){
+  const item = byId(id);
+  if(!item) return;
+  state.selectedId = id;
+  setForm(item);
+  renderHistory(item);
+  if(window.innerWidth < 980){
+    document.querySelector("aside.card").scrollIntoView({behavior:"smooth", block:"start"});
+  }
+}
+
+async function reload(){
+  state.items = await dbAll();
+  renderStats();
+  renderTable();
+}
+
+async function upsertFromForm(){
+  const id = el("id").value || uid();
+  const existing = byId(id);
+
+  const payload = {
+    id,
+    name: el("name").value.trim(),
+    status: el("status").value,
+    offer: el("offer").value,
+    email: el("email").value.trim(),
+    phone: el("phone").value.trim(),
+    source: el("source").value.trim(),
+    nextDate: el("nextDate").value,
+    nextAction: el("nextAction").value.trim(),
+    notes: el("notes").value, // long text ok
+    history: existing?.history || [],
+    createdAt: existing?.createdAt || new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+
+  if(!payload.name){
+    alert("Ajoute au moins un nom 🙂");
+    return;
+  }
+
+  await dbPut(payload);
+  await reload();
+  await select(payload.id);
+}
+
+async function removeSelected(){
+  const id = state.selectedId;
+  if(!id) return;
+  const item = byId(id);
+  if(!item) return;
+  if(!confirm(`Supprimer la fiche “${item.name}” ?`)) return;
+  await dbDelete(id);
+  await reload();
+  clearForm();
+}
+
+async function addHistory(){
+  const id = state.selectedId;
+  const item = byId(id);
+  if(!item) return;
+
+  const text = prompt("Note de suivi (ex : relance envoyée / RDV fixé / retour client…) :");
+  if(!text || !text.trim()) return;
+
+  const kind = "suivi";
+  const next = {
+    ...item,
+    history: [...(item.history||[]), { at: new Date().toISOString(), kind, text: text.trim() }],
+    updatedAt: new Date().toISOString()
+  };
+  await dbPut(next);
+  await reload();
+  await select(id);
+}
+
+/* ===== Export / Import ===== */
+function download(filename, text, mime="application/json"){
+  const blob = new Blob([text], {type:mime});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a);
+  a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+async function exportAll(){
+  const data = { version: 2, exportedAt: new Date().toISOString(), items: state.items };
+  download(`crm-export-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(data, null, 2));
+}
+async function importFile(file){
+  const reader = new FileReader();
+  reader.onload = async ()=>{
+    try{
+      const parsed = JSON.parse(reader.result);
+      const incoming = parsed.items || parsed;
+      if(!Array.isArray(incoming)) throw new Error("format");
+      if(!confirm(`Importer ${incoming.length} fiche(s) ? (cela remplacera tes données actuelles)`)) return;
+
+      await dbClear();
+      for(const x of incoming){
+        const cleaned = {
+          id: x.id || uid(),
+          name: String(x.name || "").trim(),
+          status: ["prospect","contacte","rdv","proposition","client","suivi"].includes(x.status) ? x.status : "prospect",
+          offer: String(x.offer || "Séance Déclic Conscient"),
+          email: String(x.email || ""),
+          phone: String(x.phone || ""),
+          source: String(x.source || ""),
+          nextDate: String(x.nextDate || ""),
+          nextAction: String(x.nextAction || ""),
+          notes: String(x.notes || ""),
+          history: Array.isArray(x.history) ? x.history : [],
+          createdAt: x.createdAt || new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+        if(cleaned.name) await dbPut(cleaned);
+      }
+      await reload();
+      clearForm();
+    }catch(e){
+      alert("Import impossible : fichier JSON non valide.");
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* ===== Events ===== */
+el("q").addEventListener("input", e=>{ state.q = e.target.value; renderTable(); });
+el("statusFilter").addEventListener("change", e=>{ state.statusFilter = e.target.value; renderTable(); });
+el("offerFilter").addEventListener("change", e=>{ state.offerFilter = e.target.value; renderTable(); });
+
+el("newBtn").addEventListener("click", ()=>{ clearForm(); el("name").focus(); });
+el("clearBtn").addEventListener("click", ()=> clearForm());
+
+el("form").addEventListener("submit", async (e)=>{
+  e.preventDefault();
+  await upsertFromForm();
+});
+
+el("deleteBtn").addEventListener("click", async ()=> await removeSelected());
+el("addLogBtn").addEventListener("click", async ()=> await addHistory());
+
+el("exportBtn").addEventListener("click", async ()=> await exportAll());
+el("importBtn").addEventListener("click", ()=>{
+  el("fileInput").value = "";
+  el("fileInput").click();
+});
+el("fileInput").addEventListener("change", async (e)=>{
+  const f = e.target.files?.[0];
+  if(f) await importFile(f);
+});
+el("wipeBtn").addEventListener("click", async ()=>{
+  if(!confirm("Tout effacer ? (pense à exporter avant)")) return;
+  await dbClear();
+  await reload();
+  clearForm();
+});
+
+/* ===== Init ===== */
+(async function init(){
+  state.items = await dbAll();
+  renderStats();
+  renderTable();
+  clearForm();
+})();
+</script>
+</body>
+</html>
